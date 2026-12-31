@@ -2,7 +2,16 @@
 (function () {
   let ctx, muted = false;
 
+  function reset() {
+    ctx?.close();
+    ctx = undefined;
+  }
+  // iPhones can leave audio dead after an app switch, a call or a locked screen,
+  // so drop it and let the next tap make a fresh one.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
+
   function audio() {
+    if (ctx?.state === "interrupted") reset();
     ctx ||= new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state !== "running") ctx.resume();
     return ctx;

@@ -41,25 +41,37 @@
       throw new Error("No playable grid found");
     }
 
+    // Countries are chosen first and clubs fitted to them, so that a country with few
+    // suitable clubs still comes up.
     function attempt(wanted, clubs, flags) {
-      if (clubs.length < 6 - wanted) return null;
-      for (let n = 0; n < 3000; n++) {
-        const pool = clubs.map(id => ({ type: "club", id, weight: data.clubs[id].weight ** 2 }));
-        const cats = [];
-        while (cats.length < 6 - wanted) {
-          const c = pick(pool, x => x.weight);
-          pool.splice(pool.indexOf(c), 1);
-          cats.push({ type: "club", id: c.id });
-        }
+      for (let n = 0; n < (wanted ? 200 : 1); n++) {
         const left = [...flags];
         const chosen = Array.from({ length: wanted }, () =>
           ({ type: "nation", id: left.splice(Math.floor(random() * left.length), 1)[0] }));
-        const mixed = [...chosen, ...cats.splice(0, 3 - wanted)];
-        mixed.sort(() => random() - 0.5);
-        const [rows, cols] = random() < 0.5 ? [mixed, cats] : [cats, mixed];
-        if (rows.every(r => cols.every(c => answers(r, c).length >= MIN_ANSWERS))) return { rows, cols };
+        const suits = id => chosen.every(flag => answers(flag, { type: "club", id }).length >= MIN_ANSWERS);
+        const opposite = wanted ? clubs.filter(suits) : clubs;
+        if (opposite.length < 3 || clubs.length < 6 - wanted) continue;
+        for (let tries = 0; tries < (wanted ? 100 : 3000); tries++) {
+          const cols = draw(opposite, 3);
+          const rest = draw(clubs.filter(id => !cols.some(c => c.id === id)), 3 - wanted);
+          const mixed = [...chosen, ...rest].sort(() => random() - 0.5);
+          if (mixed.every(r => cols.every(c => answers(r, c).length >= MIN_ANSWERS))) {
+            return random() < 0.5 ? { rows: mixed, cols } : { rows: cols, cols: mixed };
+          }
+        }
       }
       return null;
+    }
+
+    // Distinct clubs, big ones more often.
+    function draw(ids, count) {
+      const pool = [...ids], out = [];
+      while (out.length < count) {
+        const id = pick(pool, x => data.clubs[x].weight ** 2);
+        pool.splice(pool.indexOf(id), 1);
+        out.push({ type: "club", id });
+      }
+      return out;
     }
 
     // Every typed word must start a word in the name, in any order.

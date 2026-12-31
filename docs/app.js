@@ -5,6 +5,7 @@
   const FLAGS = {
     Danmark: "🇩🇰", Sverige: "🇸🇪", Norge: "🇳🇴", Island: "🇮🇸", "Færøerne": "🇫🇴", Finland: "🇫🇮", Holland: "🇳🇱",
     Tyskland: "🇩🇪", Polen: "🇵🇱", Nigeria: "🇳🇬", Ghana: "🇬🇭", USA: "🇺🇸", Australien: "🇦🇺", Brasilien: "🇧🇷",
+    Kroatien: "🇭🇷", Bosnien: "🇧🇦", Senegal: "🇸🇳",
   };
   const saved = JSON.parse(localStorage.getItem("superliga-grid") || "{}");
   const score = saved.score || { X: 0, O: 0 };

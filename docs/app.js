@@ -10,13 +10,22 @@
   const score = saved.score || { X: 0, O: 0 };
   let starter = "O", grid, board, turn, over, cell, left, clock, placed;
 
+  // Stored as what is switched off, so clubs added later start switched on.
+  const offClubs = new Set(saved.offClubs || []), offNations = new Set(saved.offNations || []);
+  const selection = () => ({
+    countries: $("countriesOn").checked,
+    clubs: DATA.clubs.map((c, id) => id).filter(id => !offClubs.has(DATA.clubs[id].name)),
+    flags: game.nations.filter(n => !offNations.has(n)),
+  });
+
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const save = () => localStorage.setItem("superliga-grid", JSON.stringify({ score, timer: $("timerOn").checked, countries: $("countriesOn").checked, sound: $("soundOn").checked }));
+  const save = () => localStorage.setItem("superliga-grid", JSON.stringify({ score, timer: $("timerOn").checked, countries: $("countriesOn").checked, sound: $("soundOn").checked,
+    offClubs: [...offClubs], offNations: [...offNations] }));
   const title = cat => cat.type === "club" ? DATA.clubs[cat.id].name : cat.id;
   const at = i => [grid.rows[Math.floor(i / 3)], grid.cols[i % 3]];
   const open = () => board.map((c, i) => (c ? -1 : i)).filter(i => i >= 0);
@@ -99,7 +108,13 @@
   }
 
   function newRound() {
-    grid = game.grid($("countriesOn").checked);
+    try {
+      grid = game.grid(selection());
+    } catch { // too little is switched on: send them to settings and keep the current grid
+      if (!$("start").open) openMenu();
+      if ($("settings").hidden) $("showSettings").click();
+      return;
+    }
     board = Array(9).fill(null);
     over = false;
     starter = starter === "X" ? "O" : "X";
@@ -219,12 +234,64 @@
 
   // The start screen opens first; later it doubles as the rules and menu.
   let started = false;
+  function chip(off, key, name, art) {
+    const b = el("button", "chip");
+    b.setAttribute("aria-pressed", !off.has(key));
+    b.setAttribute("aria-label", name);
+    b.append(...art);
+    b.onclick = () => {
+      off.has(key) ? off.delete(key) : off.add(key);
+      renderSettings();
+    };
+    return b;
+  }
+
+  function renderSettings() {
+    $("clubChips").replaceChildren(...DATA.clubs.map(club => {
+      const art = [el("span", "", club.name)];
+      if (club.logo) art.unshift(Object.assign(el("img"), { src: club.logo, alt: "" }));
+      return chip(offClubs, club.name, club.name, art);
+    }));
+    $("nationChips").replaceChildren(...Object.keys(FLAGS).filter(n => game.nations.includes(n))
+      .map(n => chip(offNations, n, n, [el("span", "flag", FLAGS[n])])));
+    let problem = "";
+    try {
+      game.grid(selection());
+    } catch {
+      problem = "Vælg flere klubber. Der kan ikke laves en plade med de valgte.";
+    }
+    $("settingsNote").textContent = problem || (started ? "Gælder fra næste plade." : "");
+    $("settingsNote").classList.toggle("warn", !!problem);
+    $("play").disabled = !!problem;
+    save();
+  }
+
+  function preset(wanted) {
+    offClubs.clear();
+    DATA.clubs.forEach(club => { if (!wanted(club)) offClubs.add(club.name); });
+    renderSettings();
+  }
+  $("presetCurrent").onclick = () => preset(club => club.current);
+  $("presetAll").onclick = () => { offNations.clear(); preset(() => true); };
+  $("showSettings").onclick = () => {
+    const show = $("settings").hidden;
+    $("settings").hidden = !show;
+    $("showSettings").setAttribute("aria-expanded", show);
+    if (show) { showRules(false); renderSettings(); }
+  };
+
   function showRules(show) {
+    if (show) {
+      $("settings").hidden = true;
+      $("showSettings").setAttribute("aria-expanded", false);
+    }
     $("rules").hidden = !show;
     $("showRules").setAttribute("aria-expanded", show);
   }
   function openMenu() {
+    $("settings").hidden = true;
     showRules(started);
+    renderSettings(); // also disables "Nyt spil" if a saved selection is too narrow
     $("back").hidden = !started;
     $("start").showModal();
   }

@@ -11,7 +11,7 @@ const club = name => ({ type: "club", id: data.clubs.findIndex(c => c.name === n
 test("every grid is playable, with countries only when on", () => {
   for (const countries of [true, false]) {
     for (let n = 0; n < 500; n++) {
-      const { rows, cols } = game.grid(countries);
+      const { rows, cols } = game.grid({ countries });
       const cats = [...rows, ...cols];
       assert.strictEqual(new Set(cats.map(c => c.type + c.id)).size, 6);
       const inRows = rows.filter(c => c.type === "nation").length;
@@ -21,6 +21,16 @@ test("every grid is playable, with countries only when on", () => {
       for (const r of rows) for (const c of cols) assert.ok(game.answers(r, c).length >= Game.MIN_ANSWERS);
     }
   }
+});
+
+test("a selection limits the grid", () => {
+  const clubs = data.clubs.map((c, id) => id).filter(id => data.clubs[id].current);
+  assert.strictEqual(clubs.length, 12);
+  for (let n = 0; n < 300; n++) {
+    const { rows, cols } = game.grid({ clubs, flags: ["Sverige"] });
+    for (const c of [...rows, ...cols]) assert.ok(c.type === "club" ? clubs.includes(c.id) : c.id === "Sverige");
+  }
+  assert.throws(() => game.grid({ clubs: clubs.slice(0, 3), flags: [] }));
 });
 
 test("search ignores Danish letters and word order", () => {

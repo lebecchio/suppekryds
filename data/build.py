@@ -31,6 +31,9 @@ CLUBS = [
     (-1, "Køge BK", "#1d5fa8", 1),  # no transfermarkt id here, Wikidata only
 ]
 
+# This season's Superliga (2026/27), by transfermarkt id. Update each summer.
+CURRENT = {190, 206, 865, 678, 2778, 173, 5724, 1177, 1063, 369, 5817, 2414}
+
 # Extra Wikidata items for the same club (parent sports club, former name, duplicate entry).
 ALIASES = {
     "Q267574": 1053, "Q12311107": 2778, "Q141273417": 443, "Q141306519": 3426,
@@ -213,7 +216,7 @@ SELECT ?club ?p ?pLabel ?born ?tm ?start ?end ?apps ?natLabel WHERE {
     data = {
         "built": datetime.date.today().isoformat(),
         "dataEnd": data_end,
-        "clubs": [{"name": n, "color": c, "weight": w, **logo(tm)} for tm, n, c, w in CLUBS],
+        "clubs": [{"name": n, "color": c, "weight": w, "current": tm in CURRENT, **logo(tm)} for tm, n, c, w in CLUBS],
         "players": rows,
     }
     OUT.parent.mkdir(exist_ok=True)

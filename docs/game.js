@@ -14,35 +14,52 @@
     const shared = new Set(names.filter((n, i) => names.indexOf(n) !== i));
     const nations = [...new Set(data.players.flatMap(p => p[3]))];
 
-    const answers = (row, col) => data.players.reduce(
-      (out, p, i) => (has(p, row) && has(p, col) ? (out.push(i), out) : out), []);
+    const memo = new Map();
+    function answers(row, col) {
+      const key = row.type + row.id + "|" + col.type + col.id;
+      if (!memo.has(key)) memo.set(key, data.players.reduce(
+        (out, p, i) => (has(p, row) && has(p, col) ? (out.push(i), out) : out), []));
+      return memo.get(key);
+    }
 
     function pick(items, weight) {
       let r = random() * items.reduce((sum, x) => sum + weight(x), 0);
       return items.find(x => (r -= weight(x)) < 0) ?? items[items.length - 1];
     }
 
-    // With countries on, every grid has one or two, always on the same side so two never cross.
-    function grid(countries = true) {
+    // clubs and countries limit what may appear. With countries on, a grid has one or two,
+    // always on the same side so two never cross.
+    function grid({ countries = true, clubs = data.clubs.map((c, id) => id), flags = nations } = {}) {
+      const most = countries ? Math.min(flags.length, 2) : 0;
       // Decided up front: choosing per attempt would favour the easier club-only grids.
-      const wanted = !countries ? 0 : random() < TWO_COUNTRIES ? 2 : 1;
-      for (let attempt = 0; attempt < 5000; attempt++) {
-        const pool = data.clubs.map((c, id) => ({ type: "club", id, weight: c.weight ** 2 }));
+      let wanted = most === 2 && random() >= TWO_COUNTRIES ? 1 : most;
+      // A narrow selection may not support that many countries, so step down.
+      for (; wanted >= 0; wanted--) {
+        const found = attempt(wanted, clubs, flags);
+        if (found) return found;
+      }
+      throw new Error("No playable grid found");
+    }
+
+    function attempt(wanted, clubs, flags) {
+      if (clubs.length < 6 - wanted) return null;
+      for (let n = 0; n < 3000; n++) {
+        const pool = clubs.map(id => ({ type: "club", id, weight: data.clubs[id].weight ** 2 }));
         const cats = [];
         while (cats.length < 6 - wanted) {
           const c = pick(pool, x => x.weight);
           pool.splice(pool.indexOf(c), 1);
-          cats.push(c);
+          cats.push({ type: "club", id: c.id });
         }
-        const left = [...nations];
-        const flags = Array.from({ length: wanted }, () =>
+        const left = [...flags];
+        const chosen = Array.from({ length: wanted }, () =>
           ({ type: "nation", id: left.splice(Math.floor(random() * left.length), 1)[0] }));
-        const mixed = [...flags, ...cats.splice(0, 3 - wanted)];
+        const mixed = [...chosen, ...cats.splice(0, 3 - wanted)];
         mixed.sort(() => random() - 0.5);
         const [rows, cols] = random() < 0.5 ? [mixed, cats] : [cats, mixed];
         if (rows.every(r => cols.every(c => answers(r, c).length >= MIN_ANSWERS))) return { rows, cols };
       }
-      throw new Error("No playable grid found");
+      return null;
     }
 
     // Every typed word must start a word in the name, in any order.
@@ -65,7 +82,7 @@
 
     const fits = (i, row, col) => has(data.players[i], row) && has(data.players[i], col);
 
-    return { grid, answers, search, label, fits };
+    return { grid, answers, search, label, fits, nations };
   }
 
   const winner = board => {

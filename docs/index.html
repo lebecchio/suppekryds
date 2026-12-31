@@ -47,6 +47,18 @@
     <li>Tre på stribe vinder.</li>
     <li>"Pas" springer turen over. Er I uenige med appen, så tryk "Vi godkender den".</li>
   </ul>
+  <button id="showSettings" aria-expanded="false">Indstillinger</button>
+  <section id="settings" hidden>
+    <div class="presets">
+      <button id="presetCurrent">Denne sæson</button>
+      <button id="presetAll">Alle hold</button>
+    </div>
+    <h3>Klubber</h3>
+    <div id="clubChips" class="chips"></div>
+    <h3>Lande</h3>
+    <div id="nationChips" class="chips"></div>
+    <p id="settingsNote" aria-live="polite"></p>
+  </section>
   <button id="back" hidden>Tilbage til spillet</button>
 </dialog>
 

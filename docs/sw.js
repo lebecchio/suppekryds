@@ -1,5 +1,5 @@
 // Serve from cache for offline play, and refresh the cache in the background.
-const CACHE = "superliga-grid-v11";
+const CACHE = "superliga-grid-v12";
 self.window = self;
 importScripts("data.js");
 const FILES = ["./", "index.html", "style.css", "data.js", "game.js", "app.js", "fx.js", "sound.js", "font/PressStart2P-Regular.ttf", "manifest.webmanifest", "icon-180.png", "icon-512.png",

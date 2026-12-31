@@ -7,6 +7,7 @@ Football tic-tac-toe for the Danish Superliga, two players on one phone. See SPE
     python3 data/build.py --refresh         # new data after a transfer window
 
 Club badges: `python3 data/logos.py`, then run the build again. They are the clubs' trademarks.
+Each summer, update `CURRENT` in `data/build.py` with the season's 12 clubs.
 Without `--refresh`, the build reuses the downloads in `data/raw/`.
 Wikidata requests are spaced 65 seconds apart, so a refresh takes a few minutes.
 

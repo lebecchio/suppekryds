@@ -14,7 +14,9 @@ A football trivia tic-tac-toe for the Danish Superliga. Private use with friends
 - "We accept it" button overrides a rejection for that turn only.
 - "Give up" shows sample answers. A full board is a draw.
 - Running score across rematches. "Nyt spil" on the start screen begins at 0-0. "New grid" button. No difficulty levels.
-- Start screen with "Nyt spil" and the rules.
+- Start screen with "Nyt spil", the rules and settings: clubs and countries can be switched off,
+  with a preset for this season's Superliga clubs.
+- Player eligibility is unchanged by the settings; only the grid is.
 - Synthesised sounds (right, wrong, full-time whistle) with a "Lyd" toggle.
 - 8-bit football style: pixel font (bundled, OFL), dribbling player, referee cards, goal celebration.
 - Club badges (from Wikipedia, via `data/logos.py`) with the name underneath, flags for nationalities. Own name (not "Tiki Taka Toe").
